@@ -1,0 +1,2566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backrooms Portable Device v2.3.1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
+  <style>
+    :root {
+      --yellow: #F5E6A3;
+      --yellow-dim: #a89d6e;
+      --green: #39FF14;
+      --red: #FF3131;
+      --bg: #0a0a0a;
+      --card-bg: #1a1a1a;
+      --card-border: #2a2a2a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'VT323', monospace;
+      background: var(--bg);
+      color: var(--yellow);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* CRT Container */
+    .crt-container {
+      position: relative;
+      min-height: 100vh;
+      padding: 20px;
+      animation: flicker 0.15s infinite;
+    }
+
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.97; }
+    }
+
+    /* Scanlines overlay */
+    .scanlines {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1000;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.15),
+        rgba(0, 0, 0, 0.15) 1px,
+        transparent 1px,
+        transparent 2px
+      );
+    }
+
+    /* CRT vignette effect */
+    .crt-container::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+      box-shadow: inset 0 0 150px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Terminal Header */
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 20px;
+      border: 1px solid var(--yellow-dim);
+      margin-bottom: 20px;
+      background: rgba(26, 26, 26, 0.8);
+    }
+
+    .terminal-title {
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+    }
+
+    .terminal-title span {
+      color: var(--green);
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--yellow-dim);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .audio-toggle {
+      background: transparent;
+      border: 1px solid var(--yellow-dim);
+      color: var(--yellow);
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .audio-toggle:hover {
+      border-color: var(--yellow);
+      background: rgba(245, 230, 163, 0.1);
+    }
+
+    .audio-toggle.active {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    /* Search Section */
+    .search-section {
+      margin-bottom: 25px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 15px 20px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 1.2rem;
+      background: var(--card-bg);
+      border: 2px solid var(--yellow-dim);
+      color: var(--yellow);
+      outline: none;
+      margin-bottom: 15px;
+    }
+
+    .search-input::placeholder {
+      color: var(--yellow-dim);
+    }
+
+    .search-input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(57, 255, 20, 0.3);
+    }
+
+    .category-filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 8px 20px;
+      font-family: inherit;
+      font-size: 1rem;
+      background: transparent;
+      border: 1px solid var(--yellow-dim);
+      color: var(--yellow-dim);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+
+    .filter-btn.active {
+      background: var(--yellow);
+      color: var(--bg);
+      border-color: var(--yellow);
+    }
+
+    /* Results Grid */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .result-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-card:hover {
+      border-color: var(--yellow);
+      transform: translateY(-2px);
+      animation: glitch 0.3s ease;
+    }
+
+    @keyframes glitch {
+      0%, 100% { transform: translateY(-2px); }
+      20% { transform: translate(-2px, -2px); }
+      40% { transform: translate(2px, -2px); }
+      60% { transform: translate(-1px, -2px); }
+      80% { transform: translate(1px, -2px); }
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .card-type {
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border: 1px solid;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .card-type.level { color: var(--green); border-color: var(--green); }
+    .card-type.entity { color: var(--red); border-color: var(--red); }
+    .card-type.object { color: var(--yellow); border-color: var(--yellow); }
+
+    .card-rating {
+      font-size: 0.9rem;
+    }
+
+    .card-rating.safe { color: var(--green); }
+    .card-rating.caution { color: var(--yellow); }
+    .card-rating.danger { color: var(--red); }
+
+    .card-name {
+      font-size: 1.4rem;
+      margin-bottom: 5px;
+      color: var(--yellow);
+    }
+
+    .card-aliases {
+      font-size: 0.9rem;
+      color: var(--yellow-dim);
+      margin-bottom: 10px;
+      font-style: italic;
+    }
+
+    .card-description {
+      font-size: 1rem;
+      line-height: 1.4;
+      color: var(--yellow-dim);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Detail Panel */
+    .detail-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1001;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+    }
+
+    .detail-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .detail-panel {
+      position: fixed;
+      top: 0;
+      right: -500px;
+      width: 100%;
+      max-width: 500px;
+      height: 100%;
+      background: var(--bg);
+      border-left: 2px solid var(--yellow);
+      z-index: 1002;
+      overflow-y: auto;
+      transition: right 0.3s ease;
+      padding: 30px;
+    }
+
+    .detail-panel.active {
+      right: 0;
+    }
+
+    .detail-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: transparent;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      width: 40px;
+      height: 40px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .detail-close:hover {
+      background: var(--yellow);
+      color: var(--bg);
+    }
+
+    .detail-type {
+      display: inline-block;
+      font-size: 0.9rem;
+      padding: 5px 12px;
+      border: 1px solid;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 15px;
+    }
+
+    .detail-name {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .detail-aliases {
+      color: var(--yellow-dim);
+      font-style: italic;
+      margin-bottom: 20px;
+    }
+
+    .detail-section {
+      margin-bottom: 25px;
+    }
+
+    .detail-section-title {
+      font-size: 1rem;
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .detail-section-content {
+      line-height: 1.6;
+    }
+
+    .detail-list {
+      list-style: none;
+    }
+
+    .detail-list li {
+      padding: 5px 0;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .detail-list li::before {
+      content: '>';
+      position: absolute;
+      left: 0;
+      color: var(--green);
+    }
+
+    .detail-link {
+      color: var(--green);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .detail-link:hover {
+      color: var(--yellow);
+    }
+
+    .danger-badge {
+      display: inline-block;
+      padding: 5px 15px;
+      border: 1px solid;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+
+    .danger-badge.safe { color: var(--green); border-color: var(--green); }
+    .danger-badge.caution { color: var(--yellow); border-color: var(--yellow); }
+    .danger-badge.danger { color: var(--red); border-color: var(--red); }
+
+    /* Terminal Footer */
+    .terminal-footer {
+      padding: 15px 20px;
+      border: 1px solid var(--yellow-dim);
+      margin-top: 20px;
+      background: rgba(26, 26, 26, 0.8);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--yellow-dim);
+    }
+
+    .connection-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .connection-status .status-dot {
+      background: var(--green);
+    }
+
+    /* No results */
+    .no-results {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--yellow-dim);
+    }
+
+    .no-results-icon {
+      font-size: 3rem;
+      margin-bottom: 20px;
+    }
+
+    .no-results-text {
+      font-size: 1.2rem;
+    }
+
+    /* ==================== VHS OVERLAY ==================== */
+
+    /* VHS Tracking lines - horizontal bands that drift */
+    .vhs-tracking {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1003;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 2px,
+        rgba(255, 255, 255, 0.08) 2px,
+        rgba(255, 255, 255, 0.08) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+      animation: vhs-tracking 4s linear infinite;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .vhs-enabled .vhs-tracking {
+      opacity: 1;
+    }
+
+    @keyframes vhs-tracking {
+      0% { transform: translateY(-50px); }
+      100% { transform: translateY(100px); }
+    }
+
+    /* VHS Bottom distortion - tape wear at bottom */
+    .vhs-bottom-distortion {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 120px;
+      pointer-events: none;
+      z-index: 1003;
+      background: linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.15) 0%,
+        rgba(255, 255, 255, 0.1) 20%,
+        rgba(255, 255, 255, 0.05) 40%,
+        transparent 100%
+      );
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .vhs-enabled .vhs-bottom-distortion {
+      opacity: 1;
+      animation: vhs-bottom-flicker 0.1s steps(2) infinite;
+    }
+
+    @keyframes vhs-bottom-flicker {
+      0%, 100% { height: 120px; }
+      50% { height: 125px; }
+    }
+
+    /* VHS Bottom static lines */
+    .vhs-bottom-static {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 80px;
+      pointer-events: none;
+      z-index: 1004;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 1px,
+        rgba(255, 255, 255, 0.2) 1px,
+        rgba(255, 255, 255, 0.2) 2px,
+        transparent 2px,
+        transparent 4px,
+        rgba(0, 0, 0, 0.3) 4px,
+        rgba(0, 0, 0, 0.3) 5px
+      );
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .vhs-enabled .vhs-bottom-static {
+      opacity: 1;
+      animation: vhs-static-scroll 0.15s steps(3) infinite;
+    }
+
+    @keyframes vhs-static-scroll {
+      0% { transform: translateY(0); }
+      33% { transform: translateY(-2px); }
+      66% { transform: translateY(1px); }
+      100% { transform: translateY(0); }
+    }
+
+    /* VHS Noise overlay using SVG filter */
+    .vhs-noise {
+      position: fixed;
+      top: -10%;
+      left: -10%;
+      width: 120%;
+      height: 120%;
+      pointer-events: none;
+      z-index: 1004;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .vhs-enabled .vhs-noise {
+      opacity: 0.18;
+      animation: vhs-noise 0.08s steps(8) infinite;
+    }
+
+    @keyframes vhs-noise {
+      0%, 100% { transform: translate(0, 0); }
+      10% { transform: translate(-1%, -1%); }
+      20% { transform: translate(1%, 1%); }
+      30% { transform: translate(-1%, 1%); }
+      40% { transform: translate(1%, -1%); }
+      50% { transform: translate(-1%, 0); }
+      60% { transform: translate(1%, 0); }
+      70% { transform: translate(0, 1%); }
+      80% { transform: translate(0, -1%); }
+      90% { transform: translate(1%, 1%); }
+    }
+
+    /* VHS Horizontal jitter - subtle */
+    .vhs-enabled .terminal-body {
+      animation: vhs-jitter 3s steps(1) infinite;
+    }
+
+    @keyframes vhs-jitter {
+      0%, 97%, 100% { transform: translateX(0); }
+      98% { transform: translateX(-1px); }
+      99% { transform: translateX(1px); }
+    }
+
+    /* VHS Chromatic aberration - more intense */
+    .vhs-enabled .card-name,
+    .vhs-enabled .detail-name,
+    .vhs-enabled .terminal-title {
+      text-shadow:
+        -2px 0 rgba(255, 0, 0, 0.7),
+        2px 0 rgba(0, 255, 255, 0.7);
+    }
+
+    .vhs-enabled .card-description,
+    .vhs-enabled .detail-section-content,
+    .vhs-enabled .search-input {
+      text-shadow:
+        -1px 0 rgba(255, 0, 0, 0.4),
+        1px 0 rgba(0, 255, 255, 0.4);
+    }
+
+    /* VHS Color washout - heavy */
+    .vhs-enabled {
+      filter: saturate(0.65) sepia(0.2) contrast(1.1) brightness(0.95);
+    }
+
+    /* VHS REC indicator */
+    .vhs-rec {
+      position: fixed;
+      top: 30px;
+      right: 30px;
+      z-index: 1005;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'VT323', monospace;
+      font-size: 1.2rem;
+      color: var(--red);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    .vhs-enabled .vhs-rec {
+      opacity: 1;
+    }
+
+    .vhs-rec-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: vhs-rec-blink 1s steps(1) infinite;
+    }
+
+    @keyframes vhs-rec-blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .vhs-rec-text {
+      letter-spacing: 2px;
+    }
+
+    .vhs-timestamp {
+      position: fixed;
+      bottom: 80px;
+      right: 30px;
+      z-index: 1005;
+      font-family: 'VT323', monospace;
+      font-size: 1rem;
+      color: var(--yellow);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+    }
+
+    .vhs-enabled .vhs-timestamp {
+      opacity: 0.8;
+    }
+
+    /* VHS Toggle button styling */
+    .vhs-toggle {
+      background: transparent;
+      border: 1px solid var(--yellow-dim);
+      color: var(--yellow);
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .vhs-toggle:hover {
+      border-color: var(--yellow);
+      background: rgba(245, 230, 163, 0.1);
+    }
+
+    .vhs-toggle.active {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* VHS effects on detail panel (outside crt-container) */
+    .detail-panel.vhs-enabled {
+      filter: saturate(0.65) sepia(0.2) contrast(1.1) brightness(0.95) !important;
+    }
+
+    .detail-panel.vhs-enabled .detail-name {
+      text-shadow:
+        -2px 0 rgba(255, 0, 0, 0.7),
+        2px 0 rgba(0, 255, 255, 0.7) !important;
+    }
+
+    .detail-panel.vhs-enabled .detail-section-content,
+    .detail-panel.vhs-enabled .detail-aliases {
+      text-shadow:
+        -1px 0 rgba(255, 0, 0, 0.4),
+        1px 0 rgba(0, 255, 255, 0.4) !important;
+    }
+
+    .detail-panel.vhs-enabled .detail-section-title {
+      text-shadow:
+        -1px 0 rgba(255, 0, 0, 0.5),
+        1px 0 rgba(0, 255, 255, 0.5) !important;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .terminal-header {
+        flex-direction: column;
+        gap: 15px;
+        text-align: center;
+      }
+
+      .terminal-title {
+        font-size: 1.2rem;
+      }
+
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .detail-panel {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- SVG Noise Filter -->
+  <svg style="position: absolute; width: 0; height: 0;">
+    <filter id="noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </svg>
+
+  <div class="crt-container vhs-enabled">
+    <div class="scanlines"></div>
+    <div class="vhs-tracking"></div>
+    <div class="vhs-noise" style="background: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.9%22 numOctaves=%224%22/></filter><rect width=%22100%%22 height=%22100%%22 filter=%22url(%23n)%22/></svg>');"></div>
+    <div class="vhs-bottom-distortion"></div>
+    <div class="vhs-bottom-static"></div>
+    <div class="vhs-rec">
+      <div class="vhs-rec-dot"></div>
+      <span class="vhs-rec-text">REC</span>
+    </div>
+    <div class="vhs-timestamp" id="vhsTimestamp">1987.03.15  02:34:17</div>
+
+    <header class="terminal-header">
+      <div class="terminal-title">
+        BACKROOMS PORTABLE DEVICE <span>v2.3.1</span>
+      </div>
+      <div class="header-controls">
+        <div class="status-indicator">
+          <div class="status-dot"></div>
+          <span>ONLINE</span>
+        </div>
+        <button class="audio-toggle" id="audioToggle" title="Toggle Audio">
+          [MUTED]
+        </button>
+        <button class="vhs-toggle active" id="vhsToggle" title="Toggle VHS Effect">
+          [VHS ON]
+        </button>
+      </div>
+    </header>
+
+    <main class="terminal-body">
+      <div class="search-section">
+        <input
+          type="search"
+          class="search-input"
+          id="searchInput"
+          placeholder="SEARCH DATABASE..."
+          autocomplete="off"
+        >
+        <div class="category-filters">
+          <button class="filter-btn active" data-filter="all">ALL</button>
+          <button class="filter-btn" data-filter="level">LEVELS</button>
+          <button class="filter-btn" data-filter="entity">ENTITIES</button>
+          <button class="filter-btn" data-filter="object">OBJECTS</button>
+        </div>
+      </div>
+
+      <div class="results-grid" id="resultsGrid"></div>
+    </main>
+
+    <footer class="terminal-footer">
+      <div class="connection-status">
+        <div class="status-dot"></div>
+        <span>M.E.G. SECURE CONNECTION ESTABLISHED</span>
+      </div>
+      <div>ENTRIES: <span id="entryCount">0</span></div>
+    </footer>
+  </div>
+
+  <div class="detail-overlay" id="detailOverlay"></div>
+  <div class="detail-panel vhs-enabled" id="detailPanel">
+    <button class="detail-close" id="detailClose">X</button>
+    <div id="detailContent"></div>
+  </div>
+
+  <script>
+    // ==================== DATABASE ====================
+    const database = {
+      levels: [
+        {
+          id: "level-0",
+          type: "level",
+          name: "Level 0",
+          aliases: ["The Lobby", "Tutorial Level"],
+          description: "An expansive non-Euclidean space, roughly 600,000 square miles of randomly segmented empty rooms. The walls are covered in mono-yellow wallpaper, the carpet is damp, and fluorescent lights buzz overhead in an endless hum. The air smells of old moist carpet, and the lighting is the same unnatural shade of yellow throughout.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Mono-yellow wallpaper", "Damp carpet", "Fluorescent lights", "Constant buzzing", "Non-Euclidean geometry"],
+          entities: ["entity-bacteria", "entity-facelings"],
+          exits: ["level-1", "level-2", "level-3"],
+          entryMethods: ["No-clipping through reality in the Frontrooms"],
+          tips: ["Keep moving - stagnation draws attention", "Follow the hum to find exits", "Do not trust the geometry", "Almond Water can be found here"]
+        },
+        {
+          id: "level-1",
+          type: "level",
+          name: "Level 1",
+          aliases: ["Habitable Zone", "The Warehouses"],
+          description: "A massive industrial complex of warehouses, parking lots, and concrete structures. More structurally varied than Level 0, with working lights being less common. Some areas are pitch black. This level contains more resources but also more threats. M.E.G. outposts can be found here.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Warehouse structures", "Concrete floors", "Variable lighting", "Industrial machinery", "Occasional vehicles"],
+          entities: ["entity-hounds", "entity-bacteria", "entity-facelings", "entity-clumps", "entity-bursters"],
+          exits: ["level-0", "level-2", "level-3", "level-5"],
+          entryMethods: ["Finding a stairwell in Level 0", "No-clipping through warehouse floors"],
+          tips: ["Stay in lit areas when possible", "Hounds hunt by sound - stay quiet", "Resources are more common here", "Check vehicles for supplies", "M.E.G. outposts offer safety"]
+        },
+        {
+          id: "level-2",
+          type: "level",
+          name: "Level 2",
+          aliases: ["Pipe Dreams", "The Tunnels"],
+          description: "An endless network of dark concrete maintenance tunnels, lined with pipes of all sizes. The pipes carry various substances - some warm, some dangerously hot. Dim lights flicker at irregular intervals. The sound of dripping water is constant. One of the most dangerous early levels.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Maintenance tunnels", "Exposed pipes", "Extreme heat pockets", "Dripping water", "Flickering lights", "Steam vents"],
+          entities: ["entity-smilers", "entity-hounds", "entity-wretches", "entity-clumps", "entity-crawlers"],
+          exits: ["level-1", "level-3", "level-4"],
+          entryMethods: ["Descending into basement areas of Level 1", "Through pipe access hatches"],
+          tips: ["Avoid touching pipes - some cause severe burns", "Smilers appear in darkness - keep light sources", "Follow cooler tunnels for safer passage", "Water dripping may indicate exit routes"]
+        },
+        {
+          id: "level-3",
+          type: "level",
+          name: "Level 3",
+          aliases: ["Electrical Station", "The Power Plant"],
+          description: "A seemingly infinite electrical utility complex filled with generators, transformers, and high-voltage equipment. The constant hum of electricity fills the air. Random electrical discharges make this level extremely hazardous. Lighting is harsh and industrial.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Electrical equipment", "High voltage hazards", "Industrial lighting", "Constant electrical hum", "Random discharges", "Control rooms"],
+          entities: ["entity-smilers", "entity-skin-stealers", "entity-wretches"],
+          exits: ["level-2", "level-4", "level-5"],
+          entryMethods: ["Through electrical rooms in Level 2", "Following power cables", "From Level 0 through specific doors"],
+          tips: ["Do NOT touch any equipment", "Rubber-soled shoes provide minimal protection", "Electrical discharges are random - keep moving", "If lights flicker rapidly, run"]
+        },
+        {
+          id: "level-4",
+          type: "level",
+          name: "Level 4",
+          aliases: ["Abandoned Office", "The Empty Offices"],
+          description: "An infinite expanse of empty office buildings, cubicles, and conference rooms. Surprisingly well-lit compared to other levels. Computers and office equipment are present but non-functional. The atmosphere is eerily quiet and sterile. A relatively safe haven for wanderers.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Office cubicles", "Conference rooms", "Non-functional computers", "Fluorescent lighting", "Water coolers", "Break rooms"],
+          entities: ["entity-facelings", "entity-dullers"],
+          exits: ["level-3", "level-5", "level-6"],
+          entryMethods: ["Through office doors in Level 3", "No-clipping through office buildings"],
+          tips: ["Relatively safe - good for rest", "Water coolers contain drinkable water", "Avoid colorful decorations - Partygoers trap", "Check desk drawers for supplies"]
+        },
+        {
+          id: "level-5",
+          type: "level",
+          name: "Level 5",
+          aliases: ["The Hotel", "The Boiler Room"],
+          description: "A decrepit, sprawling hotel with endless corridors of identical rooms. The wallpaper peels, the carpet is stained, and an oppressive heat pervades everything. Boiler rooms connect different sections. The architecture shifts subtly when not observed.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Hotel corridors", "Numbered rooms", "Boiler rooms", "Peeling wallpaper", "Oppressive heat", "Elevators that go nowhere"],
+          entities: ["entity-facelings", "entity-hounds", "entity-bellhops"],
+          exits: ["level-4", "level-6", "level-7"],
+          entryMethods: ["Through hotel-like doors in Level 4", "Elevators in Level 1"],
+          tips: ["Room numbers don't follow logic", "Boiler rooms are shortcuts but dangerous", "Some rooms contain supplies", "Don't trust the elevators"]
+        },
+        {
+          id: "level-6",
+          type: "level",
+          name: "Level 6",
+          aliases: ["Lights Out", "The Darkness"],
+          description: "Complete darkness. An impossibly vast space where no light source works properly - flashlights dim to uselessness within minutes. The floor is uneven concrete. Sounds echo infinitely. Entity activity is extremely high.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Absolute darkness", "Light sources fail", "Uneven terrain", "Echoing sounds", "Spatial disorientation"],
+          entities: ["entity-smilers", "entity-death-moths", "entity-wretches", "entity-crawlers"],
+          exits: ["level-5", "level-7", "level-8"],
+          entryMethods: ["Dark areas in Level 5", "No-clipping in complete darkness"],
+          tips: ["Keep multiple light sources", "Move silently - sound attracts entities", "Follow walls to navigate", "Smilers are most active here - watch for glowing smiles"]
+        },
+        {
+          id: "level-7",
+          type: "level",
+          name: "Level 7",
+          aliases: ["Thalassophobia", "The Ocean"],
+          description: "An infinite ocean under a perpetually overcast sky. The water is dark and impossibly deep. Small wooden platforms and structures dot the surface, connected by rotting bridges. Something massive moves beneath the waves.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Infinite ocean", "Wooden platforms", "Overcast sky", "Deep water", "Rotting bridges", "Distant fog"],
+          entities: ["entity-thing-level-7", "entity-reviooks", "entity-ferryman"],
+          exits: ["level-6", "level-8", "level-11"],
+          entryMethods: ["Water features in Level 6", "Flooding areas in other levels"],
+          tips: ["Never enter the water", "Platforms are your only safe zones", "The Ferryman can help - but at a cost", "Don't look too long at the water"]
+        },
+        {
+          id: "level-8",
+          type: "level",
+          name: "Level 8",
+          aliases: ["The Cave System", "The Caves"],
+          description: "A vast network of natural caves with bioluminescent fungi providing dim blue-green light. Underground rivers flow through some sections. The air is cold and damp. Ancient formations suggest this place has existed for millennia.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Natural caves", "Bioluminescent fungi", "Underground rivers", "Stalactites and stalagmites", "Cold air", "Echoing chambers"],
+          entities: ["entity-crawlers", "entity-hounds", "entity-wretches"],
+          exits: ["level-7", "level-9", "level-10"],
+          entryMethods: ["Cave-like passages in Level 7", "Sinkholes in other levels"],
+          tips: ["The fungi provide enough light to navigate", "River water is drinkable but test first", "Cave-ins are possible - move carefully", "Some fungi are edible"]
+        },
+        {
+          id: "level-9",
+          type: "level",
+          name: "Level 9",
+          aliases: ["The Suburbs", "Eternal Suburbia"],
+          description: "An infinite suburban neighborhood frozen in a perpetual 1950s aesthetic. Identical houses line identical streets under an always-setting sun. The houses are empty but perfectly maintained. Something watches from the windows.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["1950s suburbs", "Identical houses", "Perpetual sunset", "Empty streets", "Manicured lawns", "Picket fences"],
+          entities: ["entity-neighborhood-watch", "entity-facelings", "entity-windows"],
+          exits: ["level-8", "level-10", "level-11"],
+          entryMethods: ["House-like structures in Level 8", "Suburban imagery in other levels"],
+          tips: ["Don't enter the houses at night", "The Neighborhood Watch enforces 'rules'", "Supplies can be found in garages", "Act normal - blend in"]
+        },
+        {
+          id: "level-10",
+          type: "level",
+          name: "Level 10",
+          aliases: ["Field of Wheat", "The Wheat Fields"],
+          description: "Endless golden wheat fields stretching to every horizon under a warm, cloudless sky. A single farmhouse stands in the distance but never gets closer. The wheat whispers. A rare safe haven in the Backrooms.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Infinite wheat fields", "Warm sunlight", "Clear blue sky", "Distant farmhouse", "Whispering wheat", "Gentle breeze"],
+          entities: ["entity-wranglers", "entity-facelings"],
+          exits: ["level-9", "level-11", "level-32"],
+          entryMethods: ["Open fields in Level 9", "Agricultural areas in other levels"],
+          tips: ["One of the safest levels", "The wheat is edible", "Don't try to reach the farmhouse", "Good place to rest and recover"]
+        },
+        {
+          id: "level-11",
+          type: "level",
+          name: "Level 11",
+          aliases: ["The Concrete Jungle", "The City"],
+          description: "An endless urban sprawl of towering concrete buildings, empty streets, and perpetual twilight. The city is abandoned but shows signs of recent habitation. Cars sit empty at intersections. The buildings stretch impossibly high.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Urban environment", "Skyscrapers", "Empty streets", "Perpetual twilight", "Abandoned vehicles", "Working traffic lights"],
+          entities: ["entity-facelings", "entity-hounds", "entity-skin-stealers", "entity-windows"],
+          exits: ["level-10", "level-12", "level-13"],
+          entryMethods: ["Urban structures in Level 10", "City-like areas in other levels"],
+          tips: ["Buildings can provide shelter", "Traffic patterns seem to mean something", "Don't go above floor 15", "Resources scattered in shops"]
+        },
+        {
+          id: "level-12",
+          type: "level",
+          name: "Level 12",
+          aliases: ["The Ballroom", "The Party Hall"],
+          description: "An ornate Victorian ballroom frozen in eternal elegance. Crystal chandeliers hang from impossibly high ceilings. Faded music plays from nowhere. Tables are set for a feast that never comes. Dancing shadows move in the mirrors.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Victorian architecture", "Crystal chandeliers", "Grand staircase", "Mirrors everywhere", "Faded music", "Set tables"],
+          entities: ["entity-facelings", "entity-partygoers"],
+          exits: ["level-11", "level-13", "level-fun"],
+          entryMethods: ["Ornate doors in Level 11", "Party-like decorations"],
+          tips: ["Don't look in the mirrors too long", "The food is a trap", "Partygoers originate here", "Exit before the music stops"]
+        },
+        {
+          id: "level-13",
+          type: "level",
+          name: "Level 13",
+          aliases: ["The Infinite Apartments", "The Complex"],
+          description: "Endless corridors of identical apartment doors stretching in every direction. Each apartment is slightly different but equally empty. The numbers on doors follow no pattern. Sounds of life come from behind doors that open to nothing.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Apartment corridors", "Numbered doors", "Fluorescent lighting", "Thin walls", "Distant sounds", "Laundry rooms"],
+          entities: ["entity-facelings", "entity-skin-stealers", "entity-scratchers"],
+          exits: ["level-12", "level-14", "level-15"],
+          entryMethods: ["Apartment-like structures in Level 12", "Residential areas"],
+          tips: ["Some apartments have supplies", "Never knock on doors", "Avoid the basement levels", "Listen before entering any room"]
+        },
+        {
+          id: "level-14",
+          type: "level",
+          name: "Level 14",
+          aliases: ["Paradise", "The Beach Resort"],
+          description: "A pristine tropical resort under an eternal sunny sky. White sand beaches, crystal clear water, and luxury amenities. It feels too perfect. The water is safe but the palm trees watch. One of the few truly safe levels.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Tropical beach", "Resort buildings", "Clear water", "Sunny sky", "Palm trees", "Pool areas"],
+          entities: ["entity-facelings"],
+          exits: ["level-13", "level-15", "level-48"],
+          entryMethods: ["Beach imagery in Level 13", "Vacation destinations"],
+          tips: ["Genuinely safe - rest here", "Water is drinkable", "Resort has food", "Don't venture past the tree line"]
+        },
+        {
+          id: "level-15",
+          type: "level",
+          name: "Level 15",
+          aliases: ["The Void", "Nothing"],
+          description: "Absolute nothingness. A black void with no floor, walls, or ceiling - yet you stand on something. Gravity works inconsistently. Your own breathing is the only sound. Prolonged exposure causes severe psychological damage.",
+          dangerClass: "5",
+          survivalDifficulty: "Extreme",
+          characteristics: ["Complete void", "No visible surfaces", "Inconsistent gravity", "Total silence", "Psychological hazard", "No landmarks"],
+          entities: [],
+          exits: ["level-14", "level-16"],
+          entryMethods: ["No-clipping through darkness", "Falling in Level 6"],
+          tips: ["Don't stay long - sanity drains rapidly", "Keep moving in one direction", "Almond Water is essential", "Mark your path somehow"]
+        },
+        {
+          id: "level-16",
+          type: "level",
+          name: "Level 16",
+          aliases: ["The Hive", "The Swarm"],
+          description: "A massive organic structure resembling the inside of a beehive. Hexagonal chambers stretch endlessly, coated in a waxy substance. Buzzing fills the air. Something created this - and it's still here.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Hexagonal chambers", "Organic walls", "Waxy coating", "Constant buzzing", "Warm temperature", "Strange honey"],
+          entities: ["entity-wretches", "entity-crawlers"],
+          exits: ["level-15", "level-17", "level-18"],
+          entryMethods: ["Organic-looking passages", "Following buzzing sounds"],
+          tips: ["Don't touch the wax", "The honey is poisonous", "Move when the buzzing stops", "Some chambers have supplies"]
+        },
+        {
+          id: "level-17",
+          type: "level",
+          name: "Level 17",
+          aliases: ["The Outlands", "The Wasteland"],
+          description: "A barren desert wasteland under an oppressive orange sky. Rusted structures and abandoned vehicles dot the landscape. Dust storms are frequent and deadly. Settlements of survivors exist here.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Desert terrain", "Orange sky", "Rusted structures", "Dust storms", "Survivor settlements", "Scarce water"],
+          entities: ["entity-hounds", "entity-facelings", "entity-traders"],
+          exits: ["level-16", "level-18", "level-19"],
+          entryMethods: ["Desert-like areas", "Wasteland environments"],
+          tips: ["Find settlements for safety", "Carry water always", "Seek shelter during storms", "Traders are generally friendly"]
+        },
+        {
+          id: "level-18",
+          type: "level",
+          name: "Level 18",
+          aliases: ["The Library", "The Archives"],
+          description: "An infinite library with towering bookshelves reaching into darkness. The books contain knowledge from all realities - and some that shouldn't exist. Librarians patrol the aisles. Silence is mandatory.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Infinite bookshelves", "Reading areas", "Dim lighting", "Absolute silence", "Wooden architecture", "Card catalogs"],
+          entities: ["entity-librarians", "entity-facelings"],
+          exits: ["level-17", "level-19", "level-hub"],
+          entryMethods: ["Library-like structures", "Following books"],
+          tips: ["Maintain absolute silence", "Some books contain useful information", "Librarians punish noise", "A safe place to rest"]
+        },
+        {
+          id: "level-19",
+          type: "level",
+          name: "Level 19",
+          aliases: ["The Attic", "Storage Space"],
+          description: "An endless attic space filled with forgotten belongings from countless homes. Dusty boxes, old furniture, and family photos from people who may never have existed. The wooden beams creak constantly.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Attic space", "Wooden beams", "Stored items", "Dusty air", "Low ceiling", "Creaking sounds"],
+          entities: ["entity-scratchers", "entity-crawlers", "entity-memory-worms"],
+          exits: ["level-18", "level-20", "level-21"],
+          entryMethods: ["Attic access in Level 18", "Climbing upward"],
+          tips: ["Watch your step - floors are weak", "Some items are useful", "Memory worms hide in boxes", "Don't look at photos too long"]
+        },
+        {
+          id: "level-20",
+          type: "level",
+          name: "Level 20",
+          aliases: ["The Hospital", "Medical Ward"],
+          description: "An abandoned hospital with flickering fluorescent lights. Empty gurneys line the halls. Medical equipment beeps randomly. The smell of antiseptic is overwhelming. Something still operates here.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Hospital corridors", "Medical equipment", "Operating rooms", "Flickering lights", "Antiseptic smell", "Wheelchair rows"],
+          entities: ["entity-doctors", "entity-skin-stealers", "entity-crawlers"],
+          exits: ["level-19", "level-21", "level-22"],
+          entryMethods: ["Medical facilities in other levels", "Emergency exits"],
+          tips: ["Medical supplies are valuable", "Don't trust the doctors", "Operating rooms are death traps", "The pharmacy has useful items"]
+        },
+        {
+          id: "level-21",
+          type: "level",
+          name: "Level 21",
+          aliases: ["The Numbered Streets", "The Grid"],
+          description: "A perfectly geometric city where all streets are numbered and intersect at right angles. The buildings are identical concrete blocks. Street signs change when not observed. Logic breaks down at higher numbers.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Grid layout", "Numbered streets", "Identical buildings", "Changing signs", "Perfect geometry", "Empty lots"],
+          entities: ["entity-facelings", "entity-windows"],
+          exits: ["level-20", "level-22", "level-23"],
+          entryMethods: ["City structures in Level 20", "Grid-like patterns"],
+          tips: ["Don't go past street 100", "Map as you go", "Signs lie", "Corner buildings are safer"]
+        },
+        {
+          id: "level-22",
+          type: "level",
+          name: "Level 22",
+          aliases: ["The Courtyard", "The Garden"],
+          description: "A peaceful courtyard garden enclosed by ancient stone walls. Flowers bloom eternally, a fountain flows with clear water, and benches offer rest. The walls have no exits - until they do. A sanctuary.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Stone courtyard", "Flower gardens", "Central fountain", "Stone benches", "Ivy walls", "Bird sounds"],
+          entities: [],
+          exits: ["level-21", "level-23", "level-24"],
+          entryMethods: ["Garden areas", "Peaceful spaces"],
+          tips: ["One of the safest places", "Fountain water is pure", "Flowers are harmless", "Exits appear when you're calm"]
+        },
+        {
+          id: "level-23",
+          type: "level",
+          name: "Level 23",
+          aliases: ["The Arcade", "Game Over"],
+          description: "A neon-lit 1980s arcade that stretches forever. Machines flash and beep, playing demos for games that don't exist. The carpet is sticky. Prizes watch from behind glass. The games are more than games.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Arcade machines", "Neon lights", "Prize counters", "Sticky carpet", "8-bit music", "Flashing screens"],
+          entities: ["entity-mannequins", "entity-facelings"],
+          exits: ["level-22", "level-24", "level-40"],
+          entryMethods: ["Entertainment areas", "Following game sounds"],
+          tips: ["Don't play the games", "Prizes aren't worth it", "The snack bar is safe", "Exit tokens can be found"]
+        },
+        {
+          id: "level-24",
+          type: "level",
+          name: "Level 24",
+          aliases: ["The Greenhouse", "Botanical"],
+          description: "An infinite greenhouse with plants from every ecosystem and era. Some plants shouldn't exist. The humidity is oppressive. Sprinklers activate randomly. The plants are growing toward something.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Glass ceiling", "Exotic plants", "High humidity", "Sprinkler system", "Garden paths", "Plant labels"],
+          entities: ["entity-facelings", "entity-wranglers"],
+          exits: ["level-23", "level-25", "level-32"],
+          entryMethods: ["Plant-filled areas", "Following growth"],
+          tips: ["Most plants are harmless", "Some fruits are edible", "Avoid the carnivorous section", "Water is plentiful"]
+        },
+        {
+          id: "level-25",
+          type: "level",
+          name: "Level 25",
+          aliases: ["The Poolrooms", "Aquatic Halls"],
+          description: "Endless interconnected rooms of empty swimming pools, hot tubs, and waterslides. The water is impossibly clean and warm. Lifeguard chairs sit empty. The tiles are always wet. Something swims just out of sight.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Indoor pools", "Clean water", "Tile floors", "Pool ladders", "Waterslides", "Chlorine smell"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-24", "level-26", "level-7"],
+          entryMethods: ["Aquatic facilities", "Following water sounds"],
+          tips: ["Water is safe to drink", "Don't swim alone", "Poolwatchers are mostly harmless", "Slides lead to random levels"]
+        },
+        {
+          id: "level-26",
+          type: "level",
+          name: "Level 26",
+          aliases: ["The Roadway", "The Highway"],
+          description: "An infinite highway stretching through a featureless desert. Abandoned cars line the road. The sun never sets but never fully rises. Gas stations appear randomly. Something follows the road.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Endless highway", "Desert landscape", "Abandoned vehicles", "Gas stations", "Eternal dusk", "Road signs"],
+          entities: ["entity-skin-stealers", "entity-hounds"],
+          exits: ["level-25", "level-27", "level-30"],
+          entryMethods: ["Road-like areas", "Following asphalt"],
+          tips: ["Cars occasionally work", "Gas stations have supplies", "Never pick up hitchhikers", "Rest stops are safer"]
+        },
+        {
+          id: "level-27",
+          type: "level",
+          name: "Level 27",
+          aliases: ["The Nightmare", "Bad Dreams"],
+          description: "Reality breaks down here. The level constantly shifts between your worst fears. Walls breathe, shadows move wrong, and nothing stays constant. Survival is a battle against your own mind.",
+          dangerClass: "5",
+          survivalDifficulty: "Extreme",
+          characteristics: ["Shifting reality", "Personal fears", "Impossible geometry", "Living shadows", "Breathing walls", "No consistency"],
+          entities: ["entity-unknown", "entity-smilers"],
+          exits: ["level-26", "level-28"],
+          entryMethods: ["Sleeping in dangerous levels", "Fear responses"],
+          tips: ["Keep your mind focused", "Nothing here is real", "Almond Water essential", "Exit as fast as possible"]
+        },
+        {
+          id: "level-28",
+          type: "level",
+          name: "Level 28",
+          aliases: ["The Graveyard", "Cemetery"],
+          description: "An endless cemetery under a perpetual foggy night. Tombstones stretch to every horizon, each inscribed with names that feel familiar. The dead here are restless. Fresh graves appear spontaneously.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Endless tombstones", "Perpetual fog", "Night sky", "Fresh graves", "Mausoleums", "Dead trees"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-27", "level-29", "level-41"],
+          entryMethods: ["Death symbolism", "Grave imagery"],
+          tips: ["Don't read the names", "Avoid fresh graves", "Mausoleums shelter but trap", "Keep moving through fog"]
+        },
+        {
+          id: "level-29",
+          type: "level",
+          name: "Level 29",
+          aliases: ["The Abyss", "The Drop"],
+          description: "A vertical shaft of impossible depth. Platforms jut from the walls at random intervals. Looking down reveals no bottom. Looking up reveals no top. Falling is constant unless you find footing.",
+          dangerClass: "5",
+          survivalDifficulty: "Extreme",
+          characteristics: ["Vertical shaft", "Random platforms", "Infinite depth", "Updrafts", "Hanging chains", "Echoing silence"],
+          entities: ["entity-crawlers", "entity-crawlers"],
+          exits: ["level-28", "level-30"],
+          entryMethods: ["Falling in other levels", "Pits and chasms"],
+          tips: ["Jump carefully between platforms", "Chains can be climbed", "Updrafts slow falls", "Don't look down for long"]
+        },
+        {
+          id: "level-30",
+          type: "level",
+          name: "Level 30",
+          aliases: ["The Train", "Night Express"],
+          description: "An endless passenger train traveling through darkness. The cars repeat infinitely in both directions. The train never stops but sometimes slows. Passengers sit motionless in their seats.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Train cars", "Seated passengers", "Moving landscape", "Dining car", "Sleeping compartments", "Endless corridor"],
+          entities: ["entity-conductor", "entity-facelings"],
+          exits: ["level-29", "level-31", "level-38"],
+          entryMethods: ["Train imagery", "Transportation hubs"],
+          tips: ["Dining car has food", "Don't wake the passengers", "The conductor takes tickets you don't have", "Jump when the train slows"]
+        },
+        {
+          id: "level-31",
+          type: "level",
+          name: "Level 31",
+          aliases: ["The Bunker", "Shelter"],
+          description: "A military bunker from a war that never happened. Concrete walls, blast doors, and supplies for an apocalypse. The bunker is well-stocked but something sealed itself inside with the provisions.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Concrete bunker", "Blast doors", "Military supplies", "Bunk beds", "Control rooms", "Sealed sections"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-30", "level-32", "level-33"],
+          entryMethods: ["Military structures", "Underground passages"],
+          tips: ["Supplies are plentiful", "Some doors shouldn't be opened", "Control rooms have maps", "Good place to resupply"]
+        },
+        {
+          id: "level-32",
+          type: "level",
+          name: "Level 32",
+          aliases: ["The Forest", "Endless Woods"],
+          description: "An infinite forest of trees that have never seen an axe. The canopy blocks all light. Paths appear and disappear. The forest is alive and aware. Something ancient lives at its heart.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Dense forest", "No sunlight", "Shifting paths", "Ancient trees", "Forest sounds", "Natural clearings"],
+          entities: ["entity-wranglers", "entity-hounds", "entity-scratchers"],
+          exits: ["level-31", "level-33", "level-10", "level-24"],
+          entryMethods: ["Natural areas", "Following trees"],
+          tips: ["Mark your path", "Clearings are safer", "Some plants are edible", "Don't go toward lights"]
+        },
+        {
+          id: "level-33",
+          type: "level",
+          name: "Level 33",
+          aliases: ["The Megastructure", "The Machine"],
+          description: "Inside a planet-sized machine. Gears the size of buildings turn eternally. Catwalks cross impossible distances. The purpose of the machine is unknowable. Getting caught in the works is instant death.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Massive gears", "Industrial catwalks", "Steam vents", "Control panels", "Endless machinery", "Deafening noise"],
+          entities: ["entity-facelings", "entity-crawlers"],
+          exits: ["level-32", "level-34", "level-3"],
+          entryMethods: ["Mechanical areas", "Following machinery"],
+          tips: ["Stay on catwalks", "Learn the gear timing", "Steam vents are deadly", "Some panels open doors"]
+        },
+        {
+          id: "level-34",
+          type: "level",
+          name: "Level 34",
+          aliases: ["The Flooded City", "Waterworld"],
+          description: "A modern city submerged under murky water. Only the upper floors of buildings break the surface. Boats drift between structures. The water hides what drowned when the flood came.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Flooded streets", "Building rooftops", "Drifting boats", "Murky water", "Submerged cars", "Makeshift bridges"],
+          entities: ["entity-deep-ones", "entity-reviooks"],
+          exits: ["level-33", "level-35", "level-7"],
+          entryMethods: ["Flooding areas", "Water damage"],
+          tips: ["Never enter the water", "Boats are essential", "Upper floors are safe", "The drowned grab from below"]
+        },
+        {
+          id: "level-35",
+          type: "level",
+          name: "Level 35",
+          aliases: ["The Basement", "Under"],
+          description: "An infinite basement beneath houses that don't exist. Concrete floors, exposed pipes, and storage that goes on forever. The furnaces still run. Something lives in the darker corners.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Basement space", "Concrete floors", "Storage boxes", "Running furnaces", "Low lighting", "Laundry areas"],
+          entities: ["entity-crawlers", "entity-crawlers"],
+          exits: ["level-34", "level-36", "level-19"],
+          entryMethods: ["Descending stairs", "Basement doors"],
+          tips: ["Furnaces provide warmth", "Storage has supplies", "Avoid the darkest areas", "Some stairs lead out"]
+        },
+        {
+          id: "level-36",
+          type: "level",
+          name: "Level 36",
+          aliases: ["The Infinite Staircase", "Ascent"],
+          description: "Stairs going up and down forever. Landings occur at random intervals, each opening to different places. The stairs shift when unobserved. Climbing forever leads nowhere.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Endless stairs", "Random landings", "Shifting structure", "Emergency lights", "Metal railings", "Fire doors"],
+          entities: ["entity-smilers", "entity-facelings"],
+          exits: ["level-35", "level-37", "level-hub"],
+          entryMethods: ["Staircases", "Emergency exits"],
+          tips: ["Landings lead somewhere", "Don't climb forever", "Rest on landings", "Fire doors are exits"]
+        },
+        {
+          id: "level-37",
+          type: "level",
+          name: "Level 37",
+          aliases: ["The Sewers", "Underground"],
+          description: "A vast sewer system beneath a city that was never built. The water is toxic. Rats watch but don't flee. Something large moves through the tunnels. Maintenance rooms offer brief refuge.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Sewer tunnels", "Toxic water", "Maintenance rooms", "Large pipes", "Rat colonies", "Ladder shafts"],
+          entities: ["entity-clumps", "entity-clumps", "entity-crawlers"],
+          exits: ["level-36", "level-38", "level-2"],
+          entryMethods: ["Drains", "Sewer access"],
+          tips: ["Don't touch the water", "Maintenance rooms are safe", "Follow air flow", "Rats know the way out"]
+        },
+        {
+          id: "level-38",
+          type: "level",
+          name: "Level 38",
+          aliases: ["The Subway", "Metro"],
+          description: "An abandoned subway system that extends infinitely. Trains occasionally pass but never stop. Stations have maps that contradict each other. The third rail is always live.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Subway tunnels", "Abandoned stations", "Moving trains", "Live rails", "Ticket booths", "Vending machines"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-37", "level-39", "level-30"],
+          entryMethods: ["Transit areas", "Underground passages"],
+          tips: ["Stay off the tracks", "Stations have supplies", "Trains are deadly", "Some vending machines work"]
+        },
+        {
+          id: "level-39",
+          type: "level",
+          name: "Level 39",
+          aliases: ["The Frozen Zone", "Arctic"],
+          description: "An endless frozen wasteland of ice and snow. Blizzards are constant. Temperature is lethal without protection. Research stations dot the landscape, abandoned but stocked. Something hunts in the white.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Frozen tundra", "Constant blizzards", "Research stations", "Ice formations", "Sub-zero temps", "Limited visibility"],
+          entities: ["entity-crawlers", "entity-hounds"],
+          exits: ["level-38", "level-40"],
+          entryMethods: ["Cold areas", "Following frost"],
+          tips: ["Find shelter immediately", "Research stations have supplies", "Warmth is survival", "Never stop moving in the open"]
+        },
+        {
+          id: "level-40",
+          type: "level",
+          name: "Level 40",
+          aliases: ["The Arcade Dimension", "Insert Coin"],
+          description: "Reality rendered in 8-bit graphics. Everything is pixelated. NPCs repeat dialogue infinitely. High scores matter here for reasons that aren't clear. Glitches are doorways.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["8-bit graphics", "Pixel environment", "NPC characters", "Score counters", "Power-ups", "Glitch zones"],
+          entities: ["entity-facelings", "entity-unknown"],
+          exits: ["level-39", "level-41", "level-23"],
+          entryMethods: ["Gaming areas", "Screen glitches"],
+          tips: ["Glitches are exits", "Power-ups actually work", "High scores open doors", "NPCs give hints"]
+        },
+        {
+          id: "level-41",
+          type: "level",
+          name: "Level 41",
+          aliases: ["The Theatre", "The Stage"],
+          description: "An endless theatre complex with stages, dressing rooms, and audience halls. Plays perform themselves to empty seats. The actors aren't alive but they see you. Backstage goes on forever.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Theatre stages", "Empty auditoriums", "Dressing rooms", "Prop storage", "Catwalks above", "Costume racks"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-40", "level-42", "level-12"],
+          entryMethods: ["Performance spaces", "Following curtains"],
+          tips: ["Don't watch the plays", "Props can be useful", "Backstage has exits", "Actors notice attention"]
+        },
+        {
+          id: "level-42",
+          type: "level",
+          name: "Level 42",
+          aliases: ["The Neighborhood", "HOA"],
+          description: "Like Level 9 but wrong. The houses are slightly too tall, the lawns slightly too green. HOA rules are posted everywhere and enforced by something that isn't human. Compliance is survival.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Perfect suburbs", "Wrong proportions", "HOA signs", "Manicured lawns", "Cookie-cutter houses", "Empty driveways"],
+          entities: ["entity-neighborhood-watch", "entity-neighborhood-watch"],
+          exits: ["level-41", "level-43", "level-9"],
+          entryMethods: ["Suburban areas", "Following rules"],
+          tips: ["Follow all posted rules", "Don't draw attention", "Houses have supplies", "Violations are punished"]
+        },
+        {
+          id: "level-43",
+          type: "level",
+          name: "Level 43",
+          aliases: ["The Neon City", "Cyberpunk"],
+          description: "A rain-slicked city bathed in neon light. The year seems to be sometime in a future that never came. Advertisements play in languages that don't exist. The corporations here aren't human.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Neon lights", "Constant rain", "Futuristic architecture", "Holographic ads", "Dark alleys", "Elevated trains"],
+          entities: ["entity-facelings", "entity-facelings", "entity-skin-stealers"],
+          exits: ["level-42", "level-44"],
+          entryMethods: ["Futuristic imagery", "Neon lights"],
+          tips: ["Alleys are dangerous", "Shops have supplies", "Don't trust ads", "Rain never stops"]
+        },
+        {
+          id: "level-44",
+          type: "level",
+          name: "Level 44",
+          aliases: ["The Crimson Forest", "Blood Woods"],
+          description: "A forest where everything is red. Red leaves, red bark, red sky. The sap is blood. The ground is soft and organic. Something feeds on the forest and the forest feeds on wanderers.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Red vegetation", "Blood sap", "Organic ground", "Crimson sky", "No landmarks", "Constant dripping"],
+          entities: ["entity-crawlers", "entity-crawlers"],
+          exits: ["level-43", "level-45", "level-32"],
+          entryMethods: ["Red-tinted areas", "Following blood"],
+          tips: ["Don't touch the sap", "The ground absorbs", "Move quickly through", "Nothing is edible"]
+        },
+        {
+          id: "level-45",
+          type: "level",
+          name: "Level 45",
+          aliases: ["The Infinite Hallway", "Corridor"],
+          description: "A single hallway that never ends. Doors line both sides but all are locked. The wallpaper changes patterns as you walk. Sometimes you see yourself walking ahead. Sometimes behind.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Endless hallway", "Locked doors", "Changing wallpaper", "Carpet patterns", "Wall sconces", "Occasional mirrors"],
+          entities: ["entity-doppelgangers", "entity-facelings"],
+          exits: ["level-44", "level-46"],
+          entryMethods: ["Long corridors", "Following patterns"],
+          tips: ["Don't follow yourself", "Some doors eventually open", "Mirrors lie", "Keep walking forward"]
+        },
+        {
+          id: "level-46",
+          type: "level",
+          name: "Level 46",
+          aliases: ["The Roof", "Rooftops"],
+          description: "An infinite cityscape of connected rooftops under a starless night sky. The drops between buildings are fatal. Air conditioning units and water towers provide the only cover. Something flies overhead.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Connected roofs", "Starless sky", "AC units", "Water towers", "Satellite dishes", "Access doors"],
+          entities: ["entity-hounds", "entity-crawlers"],
+          exits: ["level-45", "level-47", "level-11"],
+          entryMethods: ["Roof access", "Climbing up"],
+          tips: ["Don't look over edges", "Access doors lead down", "Some water towers are safe", "Stay low"]
+        },
+        {
+          id: "level-47",
+          type: "level",
+          name: "Level 47",
+          aliases: ["The Waiting Room", "Limbo"],
+          description: "An endless DMV-style waiting room. Ticket numbers are called but never yours. The magazines are decades old. The line never moves. Time passes strangely here. People wait forever.",
+          dangerClass: "1",
+          survivalDifficulty: "Safe",
+          characteristics: ["Waiting area", "Plastic chairs", "Number display", "Old magazines", "Water cooler", "Ticket dispenser"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-46", "level-48"],
+          entryMethods: ["Bureaucratic spaces", "Following numbers"],
+          tips: ["Safe but soul-crushing", "Water cooler works", "Your number never comes", "Just walk to the exit"]
+        },
+        {
+          id: "level-48",
+          type: "level",
+          name: "Level 48",
+          aliases: ["The Beach", "Shores"],
+          description: "An infinite beach at eternal sunset. The ocean stretches to a horizon that never gets closer. Waves lap gently. Beach houses dot the shore. It's peaceful, but the water hides things.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Sandy beach", "Eternal sunset", "Ocean waves", "Beach houses", "Dunes", "Driftwood"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-47", "level-49", "level-14"],
+          entryMethods: ["Beach imagery", "Following water"],
+          tips: ["Beach houses have supplies", "Don't swim", "Sunset never ends", "Sand dunes hide things"]
+        },
+        {
+          id: "level-49",
+          type: "level",
+          name: "Level 49",
+          aliases: ["The Storage", "Warehouse"],
+          description: "An infinite self-storage facility. Orange-doored units line endless corridors under harsh lighting. Most units are locked. Some contain supplies. Some contain things that were meant to be forgotten.",
+          dangerClass: "2",
+          survivalDifficulty: "Moderate",
+          characteristics: ["Storage units", "Orange doors", "Harsh lighting", "Concrete floors", "Loading docks", "Hand trucks"],
+          entities: ["entity-facelings", "entity-facelings"],
+          exits: ["level-48", "level-50", "level-1"],
+          entryMethods: ["Storage areas", "Following organization"],
+          tips: ["Some units have supplies", "Don't open marked units", "Loading docks are exits", "The keeper trades"]
+        },
+        {
+          id: "level-50",
+          type: "level",
+          name: "Level 50",
+          aliases: ["The Endless Mall", "Shopping"],
+          description: "A shopping mall that never closes and never ends. Stores sell things that don't make sense. Muzak plays eternally. The food court serves real food but the staff aren't real. Escalators go to wrong floors.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Endless stores", "Food court", "Escalators", "Muzak", "Fountain plazas", "Anchor stores"],
+          entities: ["entity-facelings", "entity-facelings", "entity-mannequins"],
+          exits: ["level-49", "level-hub"],
+          entryMethods: ["Commercial spaces", "Following shopping"],
+          tips: ["Food court food is safe", "Don't buy from stores", "Mannequins move when unwatched", "Escalators are unpredictable"]
+        },
+        {
+          id: "level-fun",
+          type: "level",
+          name: "Level Fun",
+          aliases: ["The Party", "=)"],
+          description: "A children's birthday party that never ends. Bright colors, balloons, and streamers everywhere. Partygoers welcome you with open arms. They just want you to have fun. Forever. =)",
+          dangerClass: "5",
+          survivalDifficulty: "Extreme",
+          characteristics: ["Party decorations", "Balloons everywhere", "Birthday cake", "Party music", "Bright colors", "Endless celebration"],
+          entities: ["entity-partygoers"],
+          exits: ["level-12"],
+          entryMethods: ["Accepting party invitations", "Following Partygoers"],
+          tips: ["DON'T ACCEPT INVITATIONS", "Escape immediately if entered", "The exit is behind the cake", "Don't eat the cake =)"]
+        },
+        {
+          id: "level-run",
+          type: "level",
+          name: "Level Run",
+          aliases: ["The Chase", "Sprint"],
+          description: "A level where standing still means death. The floor collapses behind you. Entities swarm. The only option is to run. Endless corridors, random doors, and the constant need to move.",
+          dangerClass: "5",
+          survivalDifficulty: "Extreme",
+          characteristics: ["Collapsing floor", "Endless corridors", "Random doors", "Pursuing entities", "No rest", "Pure adrenaline"],
+          entities: ["entity-hounds", "entity-hounds", "entity-smilers"],
+          exits: ["level-hub"],
+          entryMethods: ["Being chased", "Triggering alarms"],
+          tips: ["KEEP RUNNING", "Any door might be an exit", "Dropping items slows pursuers", "Don't look back"]
+        },
+        {
+          id: "level-hub",
+          type: "level",
+          name: "The Hub",
+          aliases: ["Base Alpha", "Central"],
+          description: "A neutral zone where survivors have established a permanent settlement. M.E.G. maintains security here. Traders, information, and safe rest. The closest thing to home in the Backrooms.",
+          dangerClass: "0",
+          survivalDifficulty: "Safe Zone",
+          characteristics: ["Survivor settlement", "M.E.G. presence", "Trading posts", "Information boards", "Rest areas", "Multiple exits"],
+          entities: ["entity-meg", "entity-traders", "entity-facelings"],
+          exits: ["level-18", "level-50", "level-hub"],
+          entryMethods: ["Finding M.E.G. guides", "Special passages in Level 18"],
+          tips: ["Safest place in the Backrooms", "Trade for supplies", "Learn from others", "Plan your expeditions"]
+        },
+        {
+          id: "level-negative-1",
+          type: "level",
+          name: "Level -1",
+          aliases: ["The Basement Below", "Sub-Zero"],
+          description: "Beneath Level 0. The yellow wallpaper is water-stained and peeling. The fluorescent lights barely work. The carpet is soaked. Everything Level 0 is, but wrong. More dangerous. More entities.",
+          dangerClass: "3",
+          survivalDifficulty: "Dangerous",
+          characteristics: ["Damaged wallpaper", "Failing lights", "Flooded carpet", "Lower ceilings", "More decay", "Oppressive atmosphere"],
+          entities: ["entity-bacteria", "entity-smilers", "entity-wretches"],
+          exits: ["level-0", "level-negative-2"],
+          entryMethods: ["No-clipping through Level 0 floors", "Going down"],
+          tips: ["More dangerous than Level 0", "Entities more common", "Supplies are rarer", "Exit to Level 0 if possible"]
+        },
+        {
+          id: "level-negative-2",
+          type: "level",
+          name: "Level -2",
+          aliases: ["The Darkness Below"],
+          description: "Below Level -1. Almost no light. The architecture has become more organic, walls seeming to breathe. Sound doesn't travel correctly. This is where things go when they fall through the Backrooms.",
+          dangerClass: "4",
+          survivalDifficulty: "Very Dangerous",
+          characteristics: ["Near darkness", "Organic walls", "Wrong sounds", "Lost items", "Impossible geometry", "Breathing surfaces"],
+          entities: ["entity-deep-ones", "entity-crawlers", "entity-smilers"],
+          exits: ["level-negative-1", "level-negative-3"],
+          entryMethods: ["Falling through Level -1", "Going deeper"],
+          tips: ["Light sources essential", "Don't touch the walls", "Lost items can be found here", "Escape upward"]
+        },
+        {
+          id: "level-negative-3",
+          type: "level",
+          name: "Level -3",
+          aliases: ["The Bottom", "End"],
+          description: "The lowest known level. Complete darkness. Complete silence. Complete isolation. Some say this is where the Backrooms began. Some say this is where they end. Few who enter return.",
+          dangerClass: "5",
+          survivalDifficulty: "Extreme",
+          characteristics: ["Absolute darkness", "Absolute silence", "Complete isolation", "Unknown terrain", "No reference points", "Psychological torture"],
+          entities: ["entity-unknown"],
+          exits: ["level-negative-2"],
+          entryMethods: ["Falling through Level -2", "Being pulled down"],
+          tips: ["Avoid at all costs", "No known safe strategies", "The darkness is alive", "If you're here, you're likely dead"]
+        }
+      ],
+      entities: [
+        {
+          id: "entity-bacteria",
+          type: "entity",
+          name: "Bacteria",
+          aliases: [],
+          description: "Humanoid entities with pale, almost translucent skin. They lack visible eyes but seem to navigate perfectly. Their movements are jerky and unnatural. Bacteria are attracted to noise and rapid movement.",
+          hostility: "Hostile",
+          foundIn: ["level-0", "level-1", "level-negative-1"],
+          characteristics: ["Humanoid form", "Pale translucent skin", "Eyeless", "Jerky movements", "Sound-sensitive"],
+          avoidance: ["Remain quiet", "Move slowly and deliberately", "Do not run unless absolutely necessary", "They cannot see - only hear"]
+        },
+        {
+          id: "entity-hounds",
+          type: "entity",
+          name: "Hounds",
+          aliases: ["Death Moths", "Howlers"],
+          description: "Large quadrupedal creatures resembling deformed dogs. Their skin is gray and hairless, stretched tight over visible bones. They hunt in packs and are extremely aggressive. Their howls can be heard from great distances.",
+          hostility: "Hostile",
+          foundIn: ["level-1", "level-2", "level-5", "level-8", "level-17", "level-32", "level-39", "level-run"],
+          characteristics: ["Quadrupedal", "Hairless gray skin", "Pack hunters", "Distinctive howl", "Fast runners"],
+          avoidance: ["Climb to high ground - they cannot climb", "Firesalt repels them temporarily", "Never turn your back", "If you hear howling, find shelter immediately"]
+        },
+        {
+          id: "entity-smilers",
+          type: "entity",
+          name: "Smilers",
+          aliases: [],
+          description: "Entities known only by their signature feature: a wide, luminescent smile visible in complete darkness. The rest of their form is never seen. Smilers appear when wanderers spend too long in darkness.",
+          hostility: "Hostile",
+          foundIn: ["level-2", "level-3", "level-6", "level-27", "level-negative-1", "level-negative-2", "level-run"],
+          characteristics: ["Luminescent smile", "Appear in darkness", "Invisible body", "Patient hunters", "Territorial"],
+          avoidance: ["Never let your light source die", "If you see a smile, do not approach", "Back away slowly while maintaining eye contact", "They rarely pursue into lit areas"]
+        },
+        {
+          id: "entity-skin-stealers",
+          type: "entity",
+          name: "Skin-Stealers",
+          aliases: ["Mimics", "The Masked"],
+          description: "Entities capable of perfectly mimicking human appearance by wearing the skin of their victims. They attempt to lure wanderers by pretending to be friendly survivors. Their disguises are almost perfect.",
+          hostility: "Hostile",
+          foundIn: ["level-3", "level-11", "level-13", "level-20"],
+          characteristics: ["Perfect human mimicry", "Social manipulation", "Wear victim's skin", "Intelligent", "Patient"],
+          avoidance: ["Trust no one you haven't traveled with from the start", "Ask personal questions only a real human would know", "Watch for subtle 'wrongness' in behavior", "They avoid Almond Water - offer some as a test"]
+        },
+        {
+          id: "entity-partygoers",
+          type: "entity",
+          name: "Partygoers",
+          aliases: ["Party People", "The Balloons", "=)"],
+          description: "Humanoid entities dressed in colorful party attire, often wearing party hats and carrying balloons. They speak in cheerful voices, inviting wanderers to 'join the party.' Those who accept are never seen again. =)",
+          hostility: "Hostile",
+          foundIn: ["level-fun", "level-12"],
+          characteristics: ["Colorful clothing", "Party decorations", "Cheerful demeanor", "Inviting behavior", "Permanent smile"],
+          avoidance: ["Never accept party invitations", "Avoid colorfully decorated areas", "Do not eat any 'party food' offered", "If surrounded, remain calm and slowly back away", "They cannot force you to party =)"]
+        },
+        {
+          id: "entity-facelings",
+          type: "entity",
+          name: "Facelings",
+          aliases: ["The Faceless", "Blank Ones"],
+          description: "Humanoid entities with completely blank faces - no eyes, nose, or mouth, just smooth skin. They come in two varieties: hostile facelings attack without warning, while passive facelings ignore wanderers entirely.",
+          hostility: "Varies",
+          foundIn: ["level-0", "level-1", "level-4", "level-5", "level-9", "level-10", "level-11", "level-12", "level-13", "level-14", "level-17", "level-hub"],
+          characteristics: ["Blank face", "Humanoid body", "Variable behavior", "Unpredictable", "Common throughout Backrooms"],
+          avoidance: ["Observe before approaching", "Hostile ones move aggressively", "Passive ones can be safely ignored", "Don't provoke them"]
+        },
+        {
+          id: "entity-wretches",
+          type: "entity",
+          name: "Wretches",
+          aliases: ["Lurkers", "Tunnel Dwellers"],
+          description: "Emaciated humanoid creatures that dwell in dark, cramped spaces. Their limbs are elongated and they move with disturbing flexibility. They prefer ambush tactics, waiting in pipes and vents.",
+          hostility: "Hostile",
+          foundIn: ["level-2", "level-3", "level-6", "level-8", "level-negative-1"],
+          characteristics: ["Emaciated body", "Elongated limbs", "Ambush predator", "Flexible joints", "Dwells in tight spaces"],
+          avoidance: ["Check vents before passing", "Avoid crawling through pipes", "They fear fire", "Make noise to flush them out"]
+        },
+        {
+          id: "entity-dullers",
+          type: "entity",
+          name: "Dullers",
+          aliases: ["Office Lurkers", "The Gray Men"],
+          description: "Entities that appear as nondescript office workers in gray suits. They blend perfectly into office environments. If observed too long, they induce a trance-like state in victims.",
+          hostility: "Hostile",
+          foundIn: ["level-4"],
+          characteristics: ["Gray business attire", "Nondescript appearance", "Hypnotic presence", "Office environments", "Patient hunters"],
+          avoidance: ["Don't make prolonged eye contact", "Keep moving through offices", "Travel with others to break the trance", "Loud noises can disrupt them"]
+        },
+        {
+          id: "entity-clumps",
+          type: "entity",
+          name: "Clumps",
+          aliases: ["Amalgamations", "The Masses"],
+          description: "Grotesque masses of fused organic matter - a conglomeration of what may have once been multiple entities or wanderers. They move slowly but are nearly impossible to stop once they have a target.",
+          hostility: "Hostile",
+          foundIn: ["level-1", "level-2", "level-37"],
+          characteristics: ["Multiple fused bodies", "Slow movement", "Extremely durable", "Absorbs victims", "Constant groaning"],
+          avoidance: ["Outrun them - they're slow", "Don't get cornered", "Fire is effective", "Avoid narrow passages"]
+        },
+        {
+          id: "entity-crawlers",
+          type: "entity",
+          name: "Crawlers",
+          aliases: ["Ceiling Dwellers", "Drop Hunters"],
+          description: "Spider-like creatures that cling to ceilings and drop onto unsuspecting victims. They have multiple limbs and move with unsettling speed. Most active in dark areas.",
+          hostility: "Hostile",
+          foundIn: ["level-2", "level-6", "level-8", "level-16", "level-19", "level-20", "level-29", "level-33", "level-35", "level-37", "level-44", "level-negative-2"],
+          characteristics: ["Multiple limbs", "Ceiling dwelling", "Drop attacks", "Fast movement", "Prefers darkness"],
+          avoidance: ["Always check ceilings", "Carry a flashlight pointed up", "They avoid bright light", "Listen for skittering sounds"]
+        },
+        {
+          id: "entity-death-moths",
+          type: "entity",
+          name: "Death Moths",
+          aliases: ["Light Seekers", "Fluttering Death"],
+          description: "Large moth-like creatures attracted to light sources. Their wings release a paralytic dust. They swarm around any light in dark areas, making illumination both necessary and dangerous.",
+          hostility: "Hostile",
+          foundIn: ["level-6"],
+          characteristics: ["Large wings", "Attracted to light", "Paralytic dust", "Swarm behavior", "Fragile individually"],
+          avoidance: ["Use dim light only", "Cover light sources partially", "Move quickly past swarms", "Fire destroys them"]
+        },
+        {
+          id: "entity-reviooks",
+          type: "entity",
+          name: "Reviooks",
+          aliases: ["Deep Swimmers", "Water Hunters"],
+          description: "Aquatic entities that dwell in the waters of the Backrooms. Their exact form is unknown as they strike from below. Victims are pulled under and never resurface.",
+          hostility: "Hostile",
+          foundIn: ["level-7", "level-34"],
+          characteristics: ["Aquatic", "Unknown form", "Strikes from below", "Extremely fast in water", "Patient hunter"],
+          avoidance: ["Never enter deep water", "Stay on platforms and boats", "Avoid looking into water", "They can't leave water"]
+        },
+        {
+          id: "entity-thing-level-7",
+          type: "entity",
+          name: "The Thing on Level 7",
+          aliases: ["The Leviathan", "Deep One"],
+          description: "Something massive moves beneath the waters of Level 7. Its true size is unknown, but the waves it creates can capsize platforms. Some say it's a single entity; others believe it's the level itself.",
+          hostility: "Hostile",
+          foundIn: ["level-7"],
+          characteristics: ["Massive size", "Aquatic", "Creates waves", "Unknown form", "May be the level itself"],
+          avoidance: ["Stay away from the center", "If waves increase, move to shore", "Don't attract its attention", "The Ferryman knows how to avoid it"]
+        },
+        {
+          id: "entity-ferryman",
+          type: "entity",
+          name: "The Ferryman",
+          aliases: ["Charon", "The Boatman"],
+          description: "A cloaked figure that operates a small boat across Level 7. It offers passage for a price - sometimes items, sometimes memories, sometimes more. It never speaks but always understands.",
+          hostility: "Neutral",
+          foundIn: ["level-7"],
+          characteristics: ["Cloaked figure", "Operates a boat", "Demands payment", "Silent communication", "Safe passage guaranteed"],
+          avoidance: ["Payment is mandatory", "Don't try to cheat it", "The price is fair but strange", "It won't harm those who pay"]
+        },
+        {
+          id: "entity-neighborhood-watch",
+          type: "entity",
+          name: "The Neighborhood Watch",
+          aliases: ["HOA Enforcers", "The Watchers"],
+          description: "Entities that enforce 'community standards' in suburban levels. They appear as concerned neighbors but their enforcement is lethal. Breaking unwritten rules draws their attention.",
+          hostility: "Hostile",
+          foundIn: ["level-9", "level-42"],
+          characteristics: ["Neighborly appearance", "Rule enforcement", "Lethal punishment", "Group coordination", "Patrol regularly"],
+          avoidance: ["Follow all posted rules", "Act 'normal'", "Don't be outside at night", "Don't enter others' yards"]
+        },
+        {
+          id: "entity-windows",
+          type: "entity",
+          name: "Windows",
+          aliases: ["Watchers", "Glass Eyes"],
+          description: "Not windows themselves, but entities that appear IN windows. They manifest as faces or figures visible through glass, watching wanderers. Looking at them too long causes severe psychological damage.",
+          hostility: "Hostile",
+          foundIn: ["level-9", "level-11", "level-21"],
+          characteristics: ["Appear in windows", "Watching presence", "Psychological attacks", "Cannot leave windows", "Feed on attention"],
+          avoidance: ["Don't look at windows", "Cover reflective surfaces", "Keep curtains closed", "They can't follow you"]
+        },
+        {
+          id: "entity-wranglers",
+          type: "entity",
+          name: "Wranglers",
+          aliases: ["Shepherds", "Field Workers"],
+          description: "Humanoid entities in farmer's attire that tend to the wheat fields. They're generally passive but become hostile if the wheat is damaged. They seem to be tending to something.",
+          hostility: "Neutral",
+          foundIn: ["level-10", "level-32"],
+          characteristics: ["Farmer appearance", "Protective of plants", "Generally passive", "Work in groups", "Strong but slow"],
+          avoidance: ["Don't damage vegetation", "Keep to paths", "They'll leave you alone if you're peaceful", "Don't take more than you need"]
+        },
+        {
+          id: "entity-bellhops",
+          type: "entity",
+          name: "Bellhops",
+          aliases: ["Hotel Staff", "Porters"],
+          description: "Entities dressed as vintage hotel bellhops. They offer to 'help' with your luggage and lead you to 'your room.' Following them leads to rooms you can never leave.",
+          hostility: "Hostile",
+          foundIn: ["level-5"],
+          characteristics: ["Bellhop uniform", "Helpful demeanor", "Lead victims astray", "Know the hotel layout", "Persistent"],
+          avoidance: ["Decline all assistance", "Don't follow them", "Ignore their offers", "They won't force you to follow"]
+        },
+        {
+          id: "entity-librarians",
+          type: "entity",
+          name: "Librarians",
+          aliases: ["Archivists", "Silence Keepers"],
+          description: "Tall, thin entities that maintain The Library. They enforce absolute silence and will remove those who disturb the peace. They are helpful to those who follow the rules.",
+          hostility: "Neutral",
+          foundIn: ["level-18"],
+          characteristics: ["Tall and thin", "Enforce silence", "Maintain order", "Helpful if respected", "Lethal if provoked"],
+          avoidance: ["Maintain absolute silence", "Return books you take", "Don't run", "Whisper if you must speak"]
+        },
+        {
+          id: "entity-scratchers",
+          type: "entity",
+          name: "Scratchers",
+          aliases: ["Wall Dwellers", "Nail Biters"],
+          description: "Entities that live inside walls. Their presence is known by constant scratching sounds. They emerge through walls to attack, their long claws leaving distinctive marks.",
+          hostility: "Hostile",
+          foundIn: ["level-13", "level-19"],
+          characteristics: ["Dwell in walls", "Long claws", "Scratching sounds", "Emerge to attack", "Leave claw marks"],
+          avoidance: ["Avoid scratching sounds", "Don't touch marked walls", "Keep away from wall surfaces", "Move to open areas"]
+        },
+        {
+          id: "entity-memory-worms",
+          type: "entity",
+          name: "Memory Worms",
+          aliases: ["Mind Eaters", "Forget-Me-Nots"],
+          description: "Small parasitic worms that target memories. They enter through the ears while victims sleep. Symptoms include memory loss, confusion, and personality changes.",
+          hostility: "Hostile",
+          foundIn: ["level-19"],
+          characteristics: ["Small size", "Target memories", "Enter through ears", "Active while sleeping", "Cause memory loss"],
+          avoidance: ["Plug ears when sleeping", "Sleep in shifts", "Avoid old photographs", "Check for entry signs"]
+        },
+        {
+          id: "entity-doctors",
+          type: "entity",
+          name: "The Doctors",
+          aliases: ["Medical Staff", "Surgeons"],
+          description: "Entities in blood-stained medical attire that 'treat' patients in The Hospital. Their treatments are worse than any disease. They see all wanderers as patients in need of 'care.'",
+          hostility: "Hostile",
+          foundIn: ["level-20"],
+          characteristics: ["Medical attire", "Surgical tools", "Treat all as patients", "Operating rooms", "Blood-stained"],
+          avoidance: ["Avoid operating rooms", "Don't appear injured", "Run from medical staff", "Don't accept 'treatment'"]
+        },
+        {
+          id: "entity-meg",
+          type: "entity",
+          name: "M.E.G.",
+          aliases: ["Major Explorer Group", "The Explorers"],
+          description: "The Major Explorer Group - an organized coalition of human survivors dedicated to documenting and surviving the Backrooms. They maintain outposts and help other wanderers.",
+          hostility: "Friendly",
+          foundIn: ["level-hub", "level-1"],
+          characteristics: ["Human survivors", "Organized group", "Maintain outposts", "Share knowledge", "Help wanderers"],
+          avoidance: ["They're friendly - no avoidance needed", "Seek them out for help", "Follow their guidance", "Trade fairly with them"]
+        },
+        {
+          id: "entity-traders",
+          type: "entity",
+          name: "Traders",
+          aliases: ["Merchants", "Dealers"],
+          description: "Entities or humans who have established trading operations throughout the Backrooms. They deal in supplies, information, and sometimes stranger currencies. Most are trustworthy within reason.",
+          hostility: "Neutral",
+          foundIn: ["level-17", "level-hub"],
+          characteristics: ["Commercial minded", "Varied appearance", "Fair deals usually", "Know valuable items", "Have connections"],
+          avoidance: ["Trade fairly", "Don't try to steal", "Some deals are traps", "Verify item authenticity"]
+        },
+        {
+          id: "entity-conductor",
+          type: "entity",
+          name: "The Conductor",
+          aliases: ["Ticket Master", "Train Keeper"],
+          description: "An entity in an old-fashioned conductor's uniform that patrols The Train. It demands tickets that don't exist. Those without tickets are 'escorted' off the train - while it's moving.",
+          hostility: "Hostile",
+          foundIn: ["level-30"],
+          characteristics: ["Conductor uniform", "Demands tickets", "Patrols the train", "Throws off ticketless", "Inevitable"],
+          avoidance: ["Hide when it passes", "Jump off before it reaches you", "Some cars it avoids", "Dining car is safest"]
+        },
+        {
+          id: "entity-mannequins",
+          type: "entity",
+          name: "Mannequins",
+          aliases: ["Display Models", "Plastic People"],
+          description: "Store mannequins that move when unobserved. They position themselves closer and closer to victims. When they finally reach their target, no one knows what happens - there's nothing left to find.",
+          hostility: "Hostile",
+          foundIn: ["level-50"],
+          characteristics: ["Store mannequins", "Move when unseen", "Gradually approach", "Plastic appearance", "Leave no evidence"],
+          avoidance: ["Keep watching them", "Never turn your back", "Move in groups", "Mark their positions"]
+        },
+        {
+          id: "entity-doppelgangers",
+          type: "entity",
+          name: "Doppelgangers",
+          aliases: ["Doubles", "Mirror Selves"],
+          description: "Entities that appear as exact copies of wanderers. Seeing your doppelganger causes severe psychological trauma. They seem to exist to replace you.",
+          hostility: "Hostile",
+          foundIn: ["level-45"],
+          characteristics: ["Perfect copy of victim", "Psychological trauma", "Seeks to replace", "Mimics behavior", "One per person"],
+          avoidance: ["Don't follow yourself", "Ignore mirror images", "Travel in groups", "If you see yourself, run"]
+        },
+        {
+          id: "entity-unknown",
+          type: "entity",
+          name: "The Unknown",
+          aliases: ["???", "It"],
+          description: "Something exists in Level -3. No one who has encountered it has returned to describe it. All that's known is that the darkness itself seems alive there, and it hungers.",
+          hostility: "Hostile",
+          foundIn: ["level-negative-3"],
+          characteristics: ["Unknown form", "Absolute darkness", "No survivors", "May be Level itself", "Hungry"],
+          avoidance: ["Avoid Level -3 entirely", "If there, escape immediately", "No known survival strategies", "Perhaps not avoidable"]
+        },
+        {
+          id: "entity-bursters",
+          type: "entity",
+          name: "Bursters",
+          aliases: ["Exploders", "Pop Goes"],
+          description: "Entities that appear as swollen, bloated humanoids. When approached or threatened, they violently explode, releasing caustic material. They often appear in groups.",
+          hostility: "Hostile",
+          foundIn: ["level-1", "level-2"],
+          characteristics: ["Bloated appearance", "Explode when threatened", "Caustic remains", "Group behavior", "Shambling movement"],
+          avoidance: ["Keep distance always", "Don't startle them", "Avoid caustic residue", "One explosion triggers others"]
+        },
+        {
+          id: "entity-deep-ones",
+          type: "entity",
+          name: "Deep Ones",
+          aliases: ["Abyss Dwellers", "Below"],
+          description: "Entities that dwell in the negative levels. Adapted to complete darkness, they hunt by sensing vibrations. Their true form is unknown - they've never been observed in light.",
+          hostility: "Hostile",
+          foundIn: ["level-negative-2", "level-negative-3"],
+          characteristics: ["Complete darkness adaptation", "Sense vibrations", "Unknown form", "Deep level dwellers", "Silent hunters"],
+          avoidance: ["Move silently", "Minimize vibrations", "Light may help", "Escape to higher levels"]
+        }
+      ],
+      objects: [
+        {
+          id: "object-almond-water",
+          type: "object",
+          name: "Almond Water",
+          aliases: ["Sanity Juice", "Liquid Gold"],
+          description: "Bottles of water with a distinct almond taste. The most valuable resource in the Backrooms. Restores mental clarity, reduces psychological effects of the Backrooms, and provides hydration. Highly sought after and widely traded.",
+          effects: ["Restores sanity", "Provides hydration", "Reduces paranoia", "Slight healing properties"],
+          foundIn: ["level-0", "level-1", "level-4", "level-hub", "level-10", "level-14"],
+          rarity: "Common"
+        },
+        {
+          id: "object-lucky-o-milk",
+          type: "object",
+          name: "Lucky O' Milk",
+          aliases: ["Fortune Milk", "Clover Juice"],
+          description: "A carton of milk with a four-leaf clover logo. Drinking it provides a temporary boost to luck - exits seem easier to find, entities less likely to notice you, and supplies more abundant. Effects last approximately one hour.",
+          effects: ["Temporary luck boost", "Easier pathfinding", "Reduced entity encounters", "Better loot finds"],
+          foundIn: ["level-1", "level-4", "level-hub"],
+          rarity: "Uncommon"
+        },
+        {
+          id: "object-cashew-water",
+          type: "object",
+          name: "Cashew Water",
+          aliases: ["Healing Water", "Medic's Friend"],
+          description: "Similar in appearance to Almond Water but with a subtle cashew flavor. Has significant healing properties, capable of accelerating wound healing and curing minor ailments. More potent but rarer than Almond Water.",
+          effects: ["Accelerated healing", "Cures minor ailments", "Restores stamina", "Minor sanity restoration"],
+          foundIn: ["level-2", "level-3", "level-20"],
+          rarity: "Rare"
+        },
+        {
+          id: "object-royal-rations",
+          type: "object",
+          name: "Royal Rations",
+          aliases: ["King's Meal", "Golden Provisions"],
+          description: "Military-style ration packs with a golden crown emblem. Contains perfectly preserved food that provides complete nutrition. One pack can sustain a wanderer for days. Extremely rare and highly valued for long expeditions.",
+          effects: ["Complete nutrition", "Long-lasting sustenance", "Morale boost", "Slight sanity restoration"],
+          foundIn: ["level-1", "level-4", "level-31", "level-hub"],
+          rarity: "Rare"
+        },
+        {
+          id: "object-firesalt",
+          type: "object",
+          name: "Firesalt",
+          aliases: ["Entity Repellent", "Red Salt"],
+          description: "Crystalline red salt that glows faintly in darkness. When scattered in a circle, it creates a temporary barrier that most entities will not cross. Essential for safe rest periods. Effects last roughly 8 hours.",
+          effects: ["Entity repellent barrier", "Provides safe rest zones", "Glows in darkness", "8-hour protection duration"],
+          foundIn: ["level-2", "level-3", "level-8", "level-hub"],
+          rarity: "Uncommon"
+        },
+        {
+          id: "object-liquid-pain",
+          type: "object",
+          name: "Liquid Pain",
+          aliases: ["Red Water", "Agony Juice"],
+          description: "A red-tinted liquid that causes intense pain when consumed but grants temporary immunity to entity attacks. The pain is excruciating but survivors report entities ignore them completely for several minutes.",
+          effects: ["Intense pain", "Entity immunity for 5 minutes", "Heightened awareness", "Desperation resource"],
+          foundIn: ["level-2", "level-6", "level-negative-1"],
+          rarity: "Rare"
+        },
+        {
+          id: "object-squirt-gun-juice",
+          type: "object",
+          name: "Squirt Gun Juice",
+          aliases: ["Super Soaker Fluid", "Toy Ammo"],
+          description: "A strange neon-colored liquid found in toy-like containers. When sprayed at entities, it causes them to temporarily recoil or flee. Effectiveness varies by entity type. Completely harmless to humans.",
+          effects: ["Entity deterrent when sprayed", "Non-lethal defense", "Works on most hostile entities", "Limited supply per container"],
+          foundIn: ["level-23", "level-40", "level-50"],
+          rarity: "Uncommon"
+        },
+        {
+          id: "object-smiler-repellent",
+          type: "object",
+          name: "Smiler Repellent",
+          aliases: ["Anti-Smile Spray", "Dark Defense"],
+          description: "A specialized spray that creates a mist Smilers cannot penetrate. Essential for traversing dark levels. The compound glows faintly blue and smells of ozone. Each canister provides about 10 uses.",
+          effects: ["Creates Smiler-proof barrier", "Glows blue", "10 uses per canister", "Essential for Level 6"],
+          foundIn: ["level-hub", "level-1"],
+          rarity: "Rare"
+        },
+        {
+          id: "object-flashlight",
+          type: "object",
+          name: "Flashlight",
+          aliases: ["Torch", "Light Source"],
+          description: "Standard flashlights found throughout the Backrooms. Batteries drain faster than normal here. An absolute necessity for survival. Different levels affect battery life differently - Level 6 kills them quickly.",
+          effects: ["Provides light", "Deters some entities", "Battery consumption varies", "Essential equipment"],
+          foundIn: ["level-1", "level-4", "level-31", "level-hub"],
+          rarity: "Common"
+        },
+        {
+          id: "object-batteries",
+          type: "object",
+          name: "Batteries",
+          aliases: ["Power Cells", "Energy"],
+          description: "Various battery types found scattered throughout the Backrooms. They drain faster here than in reality. Always carry extras - running out of light in certain levels is a death sentence.",
+          effects: ["Powers flashlights", "Powers other devices", "Drain faster than normal", "Essential supply"],
+          foundIn: ["level-1", "level-4", "level-31", "level-49", "level-hub"],
+          rarity: "Common"
+        },
+        {
+          id: "object-rope",
+          type: "object",
+          name: "Rope",
+          aliases: ["Climbing Line", "Cord"],
+          description: "Standard rope found in various levels. Useful for climbing, securing doors, marking paths, and countless other survival situations. The most versatile tool in any wanderer's kit.",
+          effects: ["Climbing aid", "Door securing", "Path marking", "General utility"],
+          foundIn: ["level-1", "level-8", "level-31", "level-hub"],
+          rarity: "Common"
+        },
+        {
+          id: "object-duct-tape",
+          type: "object",
+          name: "Duct Tape",
+          aliases: ["Fix-All", "Gray Tape"],
+          description: "The universal repair tool. Found surprisingly often in the Backrooms. Can fix equipment, create tools, seal wounds temporarily, and mark territory. Experienced wanderers always carry a roll.",
+          effects: ["Equipment repair", "Improvised tools", "Wound sealing", "Territory marking"],
+          foundIn: ["level-1", "level-4", "level-31", "level-hub"],
+          rarity: "Common"
+        },
+        {
+          id: "object-the-key",
+          type: "object",
+          name: "Object 1 - The Key",
+          aliases: ["Master Key", "The Opener"],
+          description: "A rusty skeleton key that can open any locked door in the Backrooms. However, what's behind the door is random and often dangerous. Using it is always a gamble.",
+          effects: ["Opens any door", "Random destination", "Single use per door", "Can lead to dangerous places"],
+          foundIn: ["level-hub"],
+          rarity: "Legendary"
+        },
+        {
+          id: "object-bone-thistle",
+          type: "object",
+          name: "Object 6 - The Bone Thistle",
+          aliases: ["Pain Plant", "Skeleton Flower"],
+          description: "A plant that grows from bones. Its thorns can pierce any material. When ground into powder, it creates a paste that can harm even incorporeal entities. Extremely dangerous to handle.",
+          effects: ["Harms all entities", "Pierces any material", "Can be made into paste", "Dangerous to user"],
+          foundIn: ["level-28", "level-44"],
+          rarity: "Legendary"
+        },
+        {
+          id: "object-level-key",
+          type: "object",
+          name: "Level Keys",
+          aliases: ["Exit Keys", "Passage Keys"],
+          description: "Specific keys that open passages to particular levels. Each key is unique to its destination. Traders value them highly. Some keys are one-way - use with caution.",
+          effects: ["Opens specific level exits", "Can be one-way", "Highly tradeable", "Level-specific"],
+          foundIn: ["level-hub", "level-18"],
+          rarity: "Rare"
+        },
+        {
+          id: "object-memory-jar",
+          type: "object",
+          name: "Memory Jar",
+          aliases: ["Thought Container", "Mind Bottle"],
+          description: "Glass jars that can store memories. Useful for preserving sanity by removing traumatic experiences, or for trading valuable information. The Ferryman accepts these as payment.",
+          effects: ["Stores memories", "Can restore sanity", "Trade currency", "Ferryman payment"],
+          foundIn: ["level-18", "level-hub"],
+          rarity: "Rare"
+        },
+        {
+          id: "object-radio",
+          type: "object",
+          name: "Radio",
+          aliases: ["Walkie-Talkie", "Communicator"],
+          description: "Communication devices that sometimes work in the Backrooms. Frequencies are unstable. Sometimes you hear other wanderers. Sometimes you hear things that aren't human. M.E.G. uses specific frequencies.",
+          effects: ["Communication device", "Unstable signal", "Can contact M.E.G.", "May attract attention"],
+          foundIn: ["level-31", "level-hub"],
+          rarity: "Uncommon"
+        },
+        {
+          id: "object-compass",
+          type: "object",
+          name: "Compass",
+          aliases: ["Direction Finder", "Navigator"],
+          description: "Standard compasses are useless in most Backrooms levels - they spin randomly. However, some modified compasses point to exits instead of north. These are incredibly valuable.",
+          effects: ["Points to exits (modified)", "Normal ones useless", "Essential for navigation", "Highly valuable"],
+          foundIn: ["level-hub"],
+          rarity: "Rare"
+        },
+        {
+          id: "object-no-clip-device",
+          type: "object",
+          name: "No-Clip Device",
+          aliases: ["Phase Shifter", "Reality Cutter"],
+          description: "A mysterious device that allows controlled no-clipping between levels. Extremely rare and dangerous - malfunction can trap you between realities forever. Only used by experienced wanderers.",
+          effects: ["Controlled no-clipping", "Can malfunction fatally", "Level traversal", "Extremely dangerous"],
+          foundIn: ["level-hub"],
+          rarity: "Legendary"
+        },
+        {
+          id: "object-canned-food",
+          type: "object",
+          name: "Canned Food",
+          aliases: ["Preserved Food", "Tin Food"],
+          description: "Various canned goods found throughout the Backrooms. Most are safe to eat. Check expiration dates - time works strangely here. When in doubt, Royal Rations are safer.",
+          effects: ["Nutrition", "Long shelf life", "Variable quality", "Check before eating"],
+          foundIn: ["level-1", "level-4", "level-31", "level-hub", "level-50"],
+          rarity: "Common"
+        }
+      ]
+    };
+
+    // Flatten database for search
+    const allEntries = [
+      ...database.levels,
+      ...database.entities,
+      ...database.objects
+    ];
+
+    // ==================== FUSE.JS SEARCH ====================
+    const fuse = new Fuse(allEntries, {
+      keys: [
+        { name: 'name', weight: 0.3 },
+        { name: 'aliases', weight: 0.25 },
+        { name: 'description', weight: 0.2 },
+        { name: 'characteristics', weight: 0.15 },
+        { name: 'effects', weight: 0.1 }
+      ],
+      threshold: 0.4,
+      includeScore: true
+    });
+
+    // ==================== STATE ====================
+    let currentFilter = 'all';
+    let audioEnabled = false;
+    let audioContext = null;
+    let hum = null;
+    let vhsEnabled = true; // VHS on by default
+
+    // ==================== DOM ELEMENTS ====================
+    const searchInput = document.getElementById('searchInput');
+    const resultsGrid = document.getElementById('resultsGrid');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const detailOverlay = document.getElementById('detailOverlay');
+    const detailPanel = document.getElementById('detailPanel');
+    const detailContent = document.getElementById('detailContent');
+    const detailClose = document.getElementById('detailClose');
+    const audioToggle = document.getElementById('audioToggle');
+    const entryCount = document.getElementById('entryCount');
+    const vhsToggle = document.getElementById('vhsToggle');
+    const crtContainer = document.querySelector('.crt-container');
+    const vhsTimestamp = document.getElementById('vhsTimestamp');
+
+    // ==================== AUDIO ====================
+    function initAudio() {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function startHum() {
+      if (!audioContext || hum) return;
+
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(60, audioContext.currentTime);
+      gainNode.gain.setValueAtTime(0.03, audioContext.currentTime);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      oscillator.start();
+
+      hum = { oscillator, gainNode };
+    }
+
+    function stopHum() {
+      if (hum) {
+        hum.oscillator.stop();
+        hum = null;
+      }
+    }
+
+    function playClick() {
+      if (!audioContext || !audioEnabled) return;
+
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.type = 'square';
+      oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+      gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.05);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + 0.05);
+    }
+
+    function playBlip() {
+      if (!audioContext || !audioEnabled) return;
+
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(880, audioContext.currentTime + 0.1);
+      gainNode.gain.setValueAtTime(0.08, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.15);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + 0.15);
+    }
+
+    // ==================== RENDERING ====================
+    function getDangerRating(entry) {
+      if (entry.type === 'level') {
+        const dc = parseInt(entry.dangerClass);
+        if (dc <= 1) return { text: `CLASS ${dc}`, class: 'safe' };
+        if (dc <= 2) return { text: `CLASS ${dc}`, class: 'caution' };
+        return { text: `CLASS ${dc}`, class: 'danger' };
+      }
+      if (entry.type === 'entity') {
+        return { text: entry.hostility.toUpperCase(), class: 'danger' };
+      }
+      if (entry.type === 'object') {
+        if (entry.rarity === 'Common') return { text: 'COMMON', class: 'safe' };
+        if (entry.rarity === 'Uncommon') return { text: 'UNCOMMON', class: 'caution' };
+        return { text: 'RARE', class: 'danger' };
+      }
+    }
+
+    function renderCard(entry) {
+      const rating = getDangerRating(entry);
+      const aliases = entry.aliases?.length ? `"${entry.aliases.join('", "')}"` : '';
+
+      return `
+        <div class="result-card" data-id="${entry.id}">
+          <div class="card-header">
+            <span class="card-type ${entry.type}">${entry.type}</span>
+            <span class="card-rating ${rating.class}">${rating.text}</span>
+          </div>
+          <h3 class="card-name">${entry.name}</h3>
+          ${aliases ? `<p class="card-aliases">${aliases}</p>` : ''}
+          <p class="card-description">${entry.description}</p>
+        </div>
+      `;
+    }
+
+    function renderResults(entries) {
+      if (entries.length === 0) {
+        resultsGrid.innerHTML = `
+          <div class="no-results">
+            <div class="no-results-icon">[?]</div>
+            <p class="no-results-text">NO MATCHING RECORDS FOUND</p>
+          </div>
+        `;
+        entryCount.textContent = '0';
+        return;
+      }
+
+      resultsGrid.innerHTML = entries.map(renderCard).join('');
+      entryCount.textContent = entries.length;
+
+      // Add click handlers
+      document.querySelectorAll('.result-card').forEach(card => {
+        card.addEventListener('click', () => {
+          playBlip();
+          const entry = allEntries.find(e => e.id === card.dataset.id);
+          showDetail(entry);
+        });
+      });
+    }
+
+    function getLinkedName(id) {
+      const entry = allEntries.find(e => e.id === id);
+      return entry ? entry.name : id;
+    }
+
+    function renderDetailLinks(ids, type) {
+      if (!ids || ids.length === 0) return 'None documented';
+      return ids.map(id => {
+        const name = getLinkedName(id);
+        return `<span class="detail-link" data-id="${id}">${name}</span>`;
+      }).join(', ');
+    }
+
+    function showDetail(entry) {
+      const rating = getDangerRating(entry);
+
+      let content = `
+        <span class="detail-type ${entry.type}" style="border-color: ${entry.type === 'level' ? 'var(--green)' : entry.type === 'entity' ? 'var(--red)' : 'var(--yellow)'}; color: ${entry.type === 'level' ? 'var(--green)' : entry.type === 'entity' ? 'var(--red)' : 'var(--yellow)'}">${entry.type}</span>
+        <h2 class="detail-name">${entry.name}</h2>
+        ${entry.aliases?.length ? `<p class="detail-aliases">"${entry.aliases.join('", "')}"</p>` : ''}
+
+        <div class="danger-badge ${rating.class}">${rating.text}</div>
+      `;
+
+      if (entry.type === 'level') {
+        content += `
+          <div class="danger-badge ${entry.survivalDifficulty === 'Safe' ? 'safe' : entry.survivalDifficulty === 'Moderate' ? 'caution' : 'danger'}">${entry.survivalDifficulty.toUpperCase()}</div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Description</h3>
+            <p class="detail-section-content">${entry.description}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Characteristics</h3>
+            <ul class="detail-list">
+              ${entry.characteristics.map(c => `<li>${c}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Known Entities</h3>
+            <p class="detail-section-content">${renderDetailLinks(entry.entities)}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Entry Methods</h3>
+            <ul class="detail-list">
+              ${entry.entryMethods.map(m => `<li>${m}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Exits To</h3>
+            <p class="detail-section-content">${renderDetailLinks(entry.exits)}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Survival Tips</h3>
+            <ul class="detail-list">
+              ${entry.tips.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      if (entry.type === 'entity') {
+        content += `
+          <div class="detail-section">
+            <h3 class="detail-section-title">Description</h3>
+            <p class="detail-section-content">${entry.description}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Characteristics</h3>
+            <ul class="detail-list">
+              ${entry.characteristics.map(c => `<li>${c}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Found In</h3>
+            <p class="detail-section-content">${renderDetailLinks(entry.foundIn)}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Avoidance Protocols</h3>
+            <ul class="detail-list">
+              ${entry.avoidance.map(a => `<li>${a}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      if (entry.type === 'object') {
+        content += `
+          <div class="detail-section">
+            <h3 class="detail-section-title">Description</h3>
+            <p class="detail-section-content">${entry.description}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Effects</h3>
+            <ul class="detail-list">
+              ${entry.effects.map(e => `<li>${e}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="detail-section">
+            <h3 class="detail-section-title">Found In</h3>
+            <p class="detail-section-content">${renderDetailLinks(entry.foundIn)}</p>
+          </div>
+        `;
+      }
+
+      detailContent.innerHTML = content;
+      detailOverlay.classList.add('active');
+      detailPanel.classList.add('active');
+
+      // Add click handlers for links
+      document.querySelectorAll('.detail-link').forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.stopPropagation();
+          playBlip();
+          const linkedEntry = allEntries.find(entry => entry.id === link.dataset.id);
+          if (linkedEntry) showDetail(linkedEntry);
+        });
+      });
+    }
+
+    function hideDetail() {
+      detailOverlay.classList.remove('active');
+      detailPanel.classList.remove('active');
+    }
+
+    // ==================== FILTERING & SEARCH ====================
+    function filterEntries(entries, filter) {
+      if (filter === 'all') return entries;
+      return entries.filter(e => e.type === filter);
+    }
+
+    function doSearch() {
+      const query = searchInput.value.trim();
+
+      let results;
+      if (query) {
+        results = fuse.search(query).map(r => r.item);
+      } else {
+        results = allEntries;
+      }
+
+      results = filterEntries(results, currentFilter);
+      renderResults(results);
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    let searchTimeout;
+    searchInput.addEventListener('input', () => {
+      playClick();
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(doSearch, 150);
+    });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        playBlip();
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        doSearch();
+      });
+    });
+
+    detailClose.addEventListener('click', () => {
+      playBlip();
+      hideDetail();
+    });
+
+    detailOverlay.addEventListener('click', () => {
+      playBlip();
+      hideDetail();
+    });
+
+    audioToggle.addEventListener('click', () => {
+      if (!audioContext) initAudio();
+
+      audioEnabled = !audioEnabled;
+      audioToggle.textContent = audioEnabled ? '[AUDIO ON]' : '[MUTED]';
+      audioToggle.classList.toggle('active', audioEnabled);
+
+      if (audioEnabled) {
+        if (audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
+        startHum();
+      } else {
+        stopHum();
+      }
+
+      playBlip();
+    });
+
+    // VHS toggle
+    vhsToggle.addEventListener('click', () => {
+      playBlip();
+      vhsEnabled = !vhsEnabled;
+      vhsToggle.textContent = vhsEnabled ? '[VHS ON]' : '[VHS OFF]';
+      vhsToggle.classList.toggle('active', vhsEnabled);
+      crtContainer.classList.toggle('vhs-enabled', vhsEnabled);
+      detailPanel.classList.toggle('vhs-enabled', vhsEnabled);
+    });
+
+    // Keyboard shortcut to close detail
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        hideDetail();
+      }
+    });
+
+    // ==================== VHS TIMESTAMP ====================
+    function updateVhsTimestamp() {
+      // Use a retro date format with random-ish time progression
+      const baseYear = 1987;
+      const baseMonth = 3;
+      const baseDay = 15;
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      vhsTimestamp.textContent = `${baseYear}.${String(baseMonth).padStart(2, '0')}.${String(baseDay).padStart(2, '0')}  ${hours}:${minutes}:${seconds}`;
+    }
+
+    // Update timestamp every second
+    setInterval(updateVhsTimestamp, 1000);
+    updateVhsTimestamp();
+
+    // ==================== INIT ====================
+    doSearch();
+  </script>
+</body>
+</html>
